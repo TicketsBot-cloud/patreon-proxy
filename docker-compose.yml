@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
+    networks:
+      - patreon-net
+
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: patreon
+      POSTGRES_PASSWORD: patreon
+      POSTGRES_DB: patreon_proxy
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - patreon-net
+
+  patreon-proxy:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - DATABASE_URI=postgres://patreon:patreon@postgres:5432/patreon_proxy?sslmode=disable
+      - SERVER_ADDR=:8080
+      - PATREON_CAMPAIGN_ID=${PATREON_CAMPAIGN_ID}
+      - PATREON_CLIENT_ID=${PATREON_CLIENT_ID}
+      - PATREON_CLIENT_SECRET=${PATREON_CLIENT_SECRET}
+      - PATREON_REDIRECT_URI=${PATREON_REDIRECT_URI}
+      - LOG_REQUESTS=true
+      - DEBUG_MODE=false
+      - JSON_LOG=true
+      - RATE_LIMIT_PER_MINUTE=100
+      - USE_REDIS_RATE_LIMIT=true
+    depends_on:
+      - redis
+      - postgres
+    networks:
+      - patreon-net
+    restart: unless-stopped
+
+volumes:
+  redis-data:
+  postgres-data:
+
+networks:
+  patreon-net:
+    driver: bridge
