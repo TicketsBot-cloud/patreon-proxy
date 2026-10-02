@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/TicketsBot-cloud/patreon-proxy/internal/ratelimit"
@@ -42,9 +43,9 @@ func RedisRateLimitMiddleware(redisClient *redis.Client, requestsPerMinute int) 
 					"remaining": remaining,
 				}).Warn("Rate limit exceeded")
 
-				w.Header().Set("X-RateLimit-Limit", string(rune(requestsPerMinute)))
-				w.Header().Set("X-RateLimit-Remaining", string(rune(remaining)))
-				w.Header().Set("X-RateLimit-Reset", string(rune(time.Now().Add(time.Minute).Unix())))
+				w.Header().Set("X-RateLimit-Limit", strconv.Itoa(requestsPerMinute))
+				w.Header().Set("X-RateLimit-Remaining", strconv.Itoa(remaining))
+				w.Header().Set("X-RateLimit-Reset", strconv.FormatInt(time.Now().Add(time.Minute).Unix(), 10))
 
 				w.WriteHeader(http.StatusTooManyRequests)
 				json.NewEncoder(w).Encode(map[string]string{
@@ -55,8 +56,8 @@ func RedisRateLimitMiddleware(redisClient *redis.Client, requestsPerMinute int) 
 
 			// Add rate limit headers
 			remaining, _ := limiter.GetRemainingRequests(ctx, ip, requestsPerMinute, time.Minute)
-			w.Header().Set("X-RateLimit-Limit", string(rune(requestsPerMinute)))
-			w.Header().Set("X-RateLimit-Remaining", string(rune(remaining)))
+			w.Header().Set("X-RateLimit-Limit", strconv.Itoa(requestsPerMinute))
+			w.Header().Set("X-RateLimit-Remaining", strconv.Itoa(remaining))
 
 			next.ServeHTTP(w, r)
 		})
