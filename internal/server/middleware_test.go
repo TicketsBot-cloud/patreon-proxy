@@ -10,7 +10,7 @@ func TestLoggingMiddleware(t *testing.T) {
 	// Create a simple handler
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
-		w.Write([]byte("test response"))
+		_, _ = w.Write([]byte("test response"))
 	})
 
 	// Wrap with logging middleware
@@ -205,7 +205,7 @@ func TestSanitizeQuery(t *testing.T) {
 func BenchmarkLoggingMiddleware(b *testing.B) {
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
-		w.Write([]byte("benchmark response"))
+		_, _ = w.Write([]byte("benchmark response"))
 	})
 
 	wrapped := loggingMiddleware(handler)

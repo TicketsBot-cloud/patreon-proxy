@@ -40,7 +40,7 @@ func (c *Client) PollMembers(ctx context.Context, campaignID string) (map[string
 		}
 
 		body, err := io.ReadAll(resp.Body)
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		if err != nil {
 			return nil, fmt.Errorf("failed to read response body: %w", err)
 		}
@@ -162,9 +162,10 @@ func getEntitledSkus(patreonID int, attributes *MemberAttributes) []models.Entit
 	}
 
 	isLegacy := false
-	if *tier == models.TierPremium {
+	switch *tier {
+	case models.TierPremium:
 		isLegacy = contains(TiersPremiumLegacy, patreonID)
-	} else if *tier == models.TierWhitelabel {
+	case models.TierWhitelabel:
 		isLegacy = contains(TiersWhitelabelLegacy, patreonID)
 	}
 

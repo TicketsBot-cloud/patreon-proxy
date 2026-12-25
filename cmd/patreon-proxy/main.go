@@ -65,7 +65,7 @@ func main() {
 
 			if err := redisClient.Ping(ctx).Err(); err != nil {
 				logrus.Errorf("Failed to connect to Redis, falling back to in-memory rate limiting: %v", err)
-				redisClient.Close()
+				_ = redisClient.Close()
 				redisClient = nil
 				patreonClient = patreon.NewClient(tokens)
 			} else {
@@ -73,7 +73,7 @@ func main() {
 				// For now, still use the regular client but with Redis for HTTP rate limiting
 				// The Patreon API client rate limiting will be handled separately
 				patreonClient = patreon.NewClient(tokens)
-				defer redisClient.Close()
+				defer func() { _ = redisClient.Close() }()
 			}
 		}
 	} else {
@@ -86,6 +86,7 @@ func main() {
 	if err != nil {
 		logrus.Fatalf("Failed to refresh tokens: %v", err)
 	}
+	patreonClient.UpdateTokens(tokens)
 
 	// Initialize patron data store
 	patronData := &models.PatronData{
@@ -109,13 +110,12 @@ func main() {
 	}()
 
 	// Main polling loop
-	runPollingLoop(cfg, db, patreonClient, patronData)
+	runPollingLoop(tokens, cfg, db, patreonClient, patronData)
 }
 
-func runPollingLoop(cfg *config.Config, db *database.DB, patreonClient *patreon.Client, patronData *models.PatronData) {
+func runPollingLoop(tokens *models.Tokens, cfg *config.Config, db *database.DB, patreonClient *patreon.Client, patronData *models.PatronData) {
 	consecutiveErrors := 0
 	maxConsecutiveErrors := 5
-	tokens, _ := db.GetTokens(cfg.PatreonClientID)
 
 	for {
 		logrus.Info("Starting loop")

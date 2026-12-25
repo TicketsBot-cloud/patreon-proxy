@@ -1,7 +1,5 @@
 # Build container
-FROM golang:1.25.3 AS builder
-
-RUN apt-get update && apt-get upgrade -y && apt-get install -y ca-certificates git
+FROM golang:1.26 AS builder
 
 WORKDIR /build
 COPY go.mod go.sum ./
@@ -17,16 +15,16 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
     -o patreon-proxy cmd/patreon-proxy/main.go
 
 # Production container
-FROM alpine:latest
+FROM alpine:3.25
 
-RUN apk --no-cache add ca-certificates
+RUN apk --no-cache upgrade
 
 WORKDIR /app
 
 COPY --from=builder /build/patreon-proxy /app/patreon-proxy
 
 RUN adduser -D -u 1000 appuser
-USER appuser
+USER 1000
 
 EXPOSE 8080
 

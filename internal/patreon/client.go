@@ -98,10 +98,7 @@ func (c *Client) isBlocked() bool {
 	c.errorCountMu.Lock()
 	defer c.errorCountMu.Unlock()
 
-	if time.Now().Before(c.blockedUntil) {
-		return true
-	}
-	return false
+	return time.Now().Before(c.blockedUntil)
 }
 
 // doRequest performs an HTTP request with rate limiting and retries
@@ -165,7 +162,7 @@ func (c *Client) doRequest(ctx context.Context, req *http.Request) (*http.Respon
 		// Handle rate limiting response
 		if resp.StatusCode == http.StatusTooManyRequests {
 			body, _ := io.ReadAll(resp.Body)
-			resp.Body.Close()
+			_ = resp.Body.Close()
 
 			var rateLimitResp struct {
 				Errors []struct {
@@ -205,7 +202,7 @@ func (c *Client) doRequest(ctx context.Context, req *http.Request) (*http.Respon
 
 		// Handle other error status codes with exponential backoff
 		if resp.StatusCode >= 500 {
-			resp.Body.Close()
+			_ = resp.Body.Close()
 			if attempt < c.maxRetries {
 				delay := c.baseRetryDelay * time.Duration(1<<uint(attempt))
 				logrus.Warnf("Server error %d (attempt %d/%d), retrying in %v", resp.StatusCode, attempt+1, c.maxRetries+1, delay)
@@ -251,7 +248,7 @@ func (c *Client) RefreshTokens(ctx context.Context, refreshToken, clientID, clie
 	if err != nil {
 		return nil, fmt.Errorf("failed to refresh tokens: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)

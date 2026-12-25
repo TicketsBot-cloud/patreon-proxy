@@ -115,7 +115,7 @@ func (c *RedisClient) doRequest(ctx context.Context, method, endpoint string, bo
 
 		// Handle rate limit responses
 		if resp.StatusCode == 429 {
-			resp.Body.Close()
+			_ = resp.Body.Close()
 
 			// Check Retry-After header
 			if retryAfter := resp.Header.Get("Retry-After"); retryAfter != "" {
@@ -147,7 +147,7 @@ func (c *RedisClient) doRequest(ctx context.Context, method, endpoint string, bo
 		}
 
 		// Server error, retry
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		lastErr = fmt.Errorf("server error: %d", resp.StatusCode)
 		logrus.WithFields(logrus.Fields{
 			"status":  resp.StatusCode,
@@ -182,7 +182,7 @@ func (c *RedisClient) GetCampaignMembers(ctx context.Context, campaignID string,
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
@@ -212,7 +212,7 @@ func (c *RedisClient) ExchangeCode(ctx context.Context, code, clientID, clientSe
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
@@ -241,7 +241,7 @@ func (c *RedisClient) RefreshToken(ctx context.Context, refreshToken, clientID, 
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)

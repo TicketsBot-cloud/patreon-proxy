@@ -48,7 +48,7 @@ func RedisRateLimitMiddleware(redisClient *redis.Client, requestsPerMinute int) 
 				w.Header().Set("X-RateLimit-Reset", strconv.FormatInt(time.Now().Add(time.Minute).Unix(), 10))
 
 				w.WriteHeader(http.StatusTooManyRequests)
-				json.NewEncoder(w).Encode(map[string]string{
+				_ = json.NewEncoder(w).Encode(map[string]string{
 					"error": "Rate limit exceeded. Please try again later.",
 				})
 				return
@@ -87,7 +87,7 @@ func RateLimitStatusHandler(redisClient *redis.Client, requestsPerMinute int) ht
 		remaining, err := limiter.GetRemainingRequests(ctx, ip, requestsPerMinute, time.Minute)
 		if err != nil {
 			w.WriteHeader(http.StatusInternalServerError)
-			json.NewEncoder(w).Encode(map[string]string{
+			_ = json.NewEncoder(w).Encode(map[string]string{
 				"error": "Failed to get rate limit status",
 			})
 			return
@@ -102,6 +102,6 @@ func RateLimitStatusHandler(redisClient *redis.Client, requestsPerMinute int) ht
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(status)
+		_ = json.NewEncoder(w).Encode(status)
 	}
 }

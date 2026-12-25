@@ -158,7 +158,7 @@ func recoveryMiddleware(next http.Handler) http.Handler {
 
 				// Return 500 error
 				w.WriteHeader(http.StatusInternalServerError)
-				json.NewEncoder(w).Encode(map[string]string{
+				_ = json.NewEncoder(w).Encode(map[string]string{
 					"error": "Internal server error",
 				})
 			}
@@ -218,7 +218,7 @@ func rateLimitMiddleware(requestsPerMinute int) mux.MiddlewareFunc {
 				}).Warn("Rate limit exceeded")
 
 				w.WriteHeader(http.StatusTooManyRequests)
-				json.NewEncoder(w).Encode(map[string]string{
+				_ = json.NewEncoder(w).Encode(map[string]string{
 					"error": "Rate limit exceeded",
 				})
 				return

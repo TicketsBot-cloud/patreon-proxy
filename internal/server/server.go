@@ -110,7 +110,7 @@ type allPatronsResponse struct {
 // Handlers
 func (s *Server) handlePing(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(pingResponse{Success: true})
+	_ = json.NewEncoder(w).Encode(pingResponse{Success: true})
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
@@ -130,7 +130,7 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]interface{}{
+	_ = json.NewEncoder(w).Encode(map[string]interface{}{
 		"status":         status,
 		"last_poll_time": lastPoll,
 		"patron_count":   patronCount,
@@ -146,7 +146,7 @@ func (s *Server) handleIsPremium(w http.ResponseWriter, r *http.Request) {
 	if idParam == "" {
 		logrus.WithField("path", r.URL.Path).Warn("IsPremium request with missing ID parameter")
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]string{
+		_ = json.NewEncoder(w).Encode(map[string]string{
 			"error": "User ID is missing",
 		})
 		return
@@ -198,7 +198,7 @@ func (s *Server) handleIsPremium(w http.ResponseWriter, r *http.Request) {
 			"expires_at": highestEntitlement.ExpiresAt,
 		}).Info("Premium status check - user is premium")
 
-		json.NewEncoder(w).Encode(premiumResponse{
+		_ = json.NewEncoder(w).Encode(premiumResponse{
 			Premium:       true,
 			Tier:          int32(highestEntitlement.Tier),
 			UserID:        foundUserID,
@@ -211,7 +211,7 @@ func (s *Server) handleIsPremium(w http.ResponseWriter, r *http.Request) {
 			"checked": len(ids),
 		}).Info("Premium status check - user is not premium")
 
-		json.NewEncoder(w).Encode(nonPremiumResponse{
+		_ = json.NewEncoder(w).Encode(nonPremiumResponse{
 			Premium: false,
 		})
 	}
@@ -269,7 +269,7 @@ func (s *Server) handleAllPatrons(w http.ResponseWriter, r *http.Request) {
 	if err := json.NewEncoder(w).Encode(response); err != nil {
 		logrus.WithError(err).Error("Failed to encode all patrons response")
 		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(map[string]string{
+		_ = json.NewEncoder(w).Encode(map[string]string{
 			"error": "Unable to serialize response",
 		})
 	}
@@ -289,7 +289,7 @@ func (s *Server) handlePatronCount(w http.ResponseWriter, r *http.Request) {
 		"data_age":     time.Since(lastPollTime).String(),
 	}).Info("Patron count requested")
 
-	json.NewEncoder(w).Encode(countResponse{
+	_ = json.NewEncoder(w).Encode(countResponse{
 		Count: count,
 	})
 }

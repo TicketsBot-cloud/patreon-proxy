@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"patreon-proxy/internal/models"
+	"github.com/TicketsBot-cloud/patreon-proxy/internal/models"
 )
 
 func TestIsPremiumResponse(t *testing.T) {
